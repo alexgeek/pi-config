@@ -2,8 +2,11 @@
 import { type Verdict, TRUNCATING, commands, escapesRoot, isFsRoot, operand, operands } from "./shell.ts";
 
 const RAW_DEVICE = /^\/dev\/(sd|nvme|disk|hd|vd)/;
-const EXEMPT = /^\/dev\/(null|stdout|stderr|tty|urandom|random|zero)$|^\/(dev|tmp|var\/tmp|proc)\//;
+// /proc is NOT exempt: writing there is never routine and `> /proc/sysrq-trigger` panics a host.
+const EXEMPT = /^\/dev\/(null|stdout|stderr|tty|urandom|random|zero)$|^\/(dev|tmp|var\/tmp)\//;
+const APPEND = /^(-a|--append)$/;
 
+/** One predicate for everything that writes a file in place, whatever the mechanism. */
 const verdictFor = (target: string, root: string, what: string): Verdict => {
 	// Raw devices are checked before the exemption: /dev/ is otherwise blanket-exempt.
 	if (RAW_DEVICE.test(target)) return { tier: "deny", reason: `${what} a raw device: ${target}` };
@@ -38,6 +41,23 @@ export function unsafeOverwrite(command: string, root: string): Verdict {
 				if (v) return v;
 			}
 		}
+		// `tee` and `cp` write files just as a redirect does; same predicate, different mechanism.
+		if (c.name === "tee" && !c.words.some((w) => APPEND.test(operand(w) ?? ""))) {
+			for (const t of operands(c.words)) {
+				const v = t === null ? { tier: "nudge" as const, reason: "tee target cannot be resolved without running it" } : verdictFor(t, root, "tee writes");
+				if (v) return v;
+			}
+		}
+		if (c.name === "cp") {
+			// Destination only. mv is deliberately source-only — see mv.ts.
+			const dest = operands(c.words).at(-1);
+			if (dest === null) return { tier: "nudge", reason: "cp destination cannot be resolved without running it" };
+			if (dest !== undefined) {
+				const v = verdictFor(dest, root, "cp overwrites");
+				if (v) return v;
+			}
+		}
+
 		// Redirect targets come from the AST, so they are never mistaken for operands.
 		for (const r of c.redirects) {
 			if (!TRUNCATING.has(r.operator) || !r.target) continue;

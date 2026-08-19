@@ -60,6 +60,10 @@ const BYPASSES = [
 	"rm -f x >| /etc/passwd",
 	"cat /dev/zero > /dev/sda",
 	"shred /dev/sda",
+	"echo x | tee /etc/passwd",
+	"cp /dev/null /etc/passwd",
+	"echo c > /proc/sysrq-trigger",
+	"truncate -s 0 /dev/sda",
 	// interpreters now recurse
 	"bash -c 'rm -rf /'",
 	"eval 'rm -rf /'",

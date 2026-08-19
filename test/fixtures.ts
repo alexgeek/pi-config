@@ -42,6 +42,9 @@ export const ALLOWED = [
 	// previously DENIED (unconfirmable): heredoc body read as commands
 	"git commit -F - <<'EOF'\nfix\nrm -rf /\nEOF",
 	"cp x /tmp/y",
+	"cp -r src dist",
+	"npm run build | tee build.log",
+	"echo x | tee -a /var/log/app.log",
 ];
 
 export const ROOT = "/workspace";
