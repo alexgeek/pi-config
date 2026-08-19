@@ -9,6 +9,7 @@ services:
     tty: true
     environment:
       PI_CODING_AGENT_DIR: /config
+      PI_FILE_SAFETY: "${PI_FILE_SAFETY:-normal}"
     volumes:
       - ./agent:/config
       - ${PI_WORKDIR:-./workspace}:/workspace
