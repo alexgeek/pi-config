@@ -1,4 +1,6 @@
 /**
+ * Adapted from pi's examples/extensions/subagent (@earendil-works/pi-coding-agent, MIT).
+ *
  * Subagent Tool - Delegate tasks to specialized agents
  *
  * Spawns a separate `pi` process for each subagent invocation,
