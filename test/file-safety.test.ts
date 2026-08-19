@@ -30,6 +30,17 @@ const blocked = [
 	"rm -rf ../sibling",
 	"rm -rf './*'",
 	"find . -name x | xargs rm -rf /",
+	// disguised rm
+	"\\rm -rf /",
+	"/bin/rm -rf /",
+	'"rm" -rf /',
+	"env rm -rf /",
+	"FOO=1 rm -rf /",
+	"rm -rf \\\n/",
+	// traversal out of the tree
+	"rm -rf ./..",
+	"rm -rf x/../..",
+	"rm -rf a/b/../../../..",
 ];
 const allowed = [
 	"rm -rf node_modules",
