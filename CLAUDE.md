@@ -69,3 +69,16 @@ always blocks the confirm tier — there is no UI to ask with.
 
 Precedence note: `nudge` outranks `confirm` deliberately. Asking a human to approve a command
 still containing an unresolved variable is a weak confirmation; re-express first, then judge.
+
+## The parser dependency
+
+`agent/extensions/file-safety/` is its own package. `unbash` installs into
+`agent/extensions/file-safety/node_modules/`, which is the first resolution hop both for
+`bun test` on the host and for pi's jiti loader in the container (`./agent` is mounted at
+`/config`, so one host-side install serves both). It is deliberately not hoisted to the
+repo root — the root `node_modules` is not mounted into the container.
+
+`bun install` at the repo root runs `postinstall`, which installs it. If it is missing, the
+extension does not load **at all** — pi records a load error and every rule stops running,
+with no per-command indication. `test/deps.test.ts` exists to fail loudly in that case; run
+the suite after any dependency change.
