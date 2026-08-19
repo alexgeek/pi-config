@@ -1,0 +1,11 @@
+{
+	"name": "pi-file-safety",
+	"private": true,
+	"description": "Guard rails for pi's bash tool. Lives in its own package so the parser resolves from this directory in both the container and on the host.",
+	"pi": {
+		"extensions": ["./index.ts"]
+	},
+	"dependencies": {
+		"unbash": "4.0.10"
+	}
+}
