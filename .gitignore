@@ -4,3 +4,4 @@ agent/bin/
 agent/models-store.json
 agent/trust.json
 workspace/
+node_modules/

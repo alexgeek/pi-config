@@ -50,3 +50,22 @@ script. Do not try. Instead:
 Every rule file has a matching test in `test/`. Tests must live outside
 `agent/extensions/` — pi auto-discovers and executes every `.ts` in that directory,
 so a test file there crashes startup.
+
+## Tiers and the PI_FILE_SAFETY setting
+
+Rules return `{tier, reason}`. `index.ts` takes the highest-ranked verdict across all rules
+(`deny` > `nudge` > `confirm`) and applies the mode.
+
+- `deny` — never confirmable. Resolves to the tree root, the filesystem root, bare `~`, or
+  an unfiltered `*` directly in either.
+- `nudge` — the command can't be inspected as written (shell expansion, inline interpreter).
+  Blocked with a hint asking the model to re-express it; the rewritten form is then judged
+  normally. Capped per session, after which it falls through to `confirm`.
+- `confirm` — literal, specific, outside the tree. The user may approve it.
+
+`PI_FILE_SAFETY` = `strict` (confirm becomes deny) | `normal` (default) | `off` (all rules
+skipped, including deny). An invalid value falls back to `normal`, never `off`. Headless
+always blocks the confirm tier — there is no UI to ask with.
+
+Precedence note: `nudge` outranks `confirm` deliberately. Asking a human to approve a command
+still containing an unresolved variable is a weak confirmation; re-express first, then judge.
