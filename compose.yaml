@@ -1,0 +1,14 @@
+services:
+  pi:
+    build:
+      context: .
+      args:
+        PI_VERSION: "0.84.2"
+    image: pi:0.84.2
+    stdin_open: true
+    tty: true
+    environment:
+      PI_CODING_AGENT_DIR: /config
+    volumes:
+      - ./agent:/config
+      - ${PI_WORKDIR:-./workspace}:/workspace
