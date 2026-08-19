@@ -15,7 +15,7 @@ for (const [cmd, tier] of blocked) {
 	test(`blocks ${cmd} as ${tier}`, () => expect(unsafeMv(cmd, ROOT)?.tier).toBe(tier));
 }
 test("ancestor of a deeper root is confirm, not deny", () => {
-	expect(unsafeMv("mv .. /tmp", "/Users/perry/proj")?.tier).toBe("confirm");
+	expect(unsafeMv("mv .. /tmp", "/srv/project")?.tier).toBe("confirm");
 });
 test("allows routine commands", () => {
 	for (const c of ALLOWED) expect([c, unsafeMv(c, ROOT)]).toEqual([c, null]);

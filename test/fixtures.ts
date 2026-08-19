@@ -34,4 +34,4 @@ export const ALLOWED = [
 ];
 
 export const ROOT = "/workspace";
-export const ALT_ROOT = "/Users/perry/proj";
+export const ALT_ROOT = "/srv/project";

@@ -31,7 +31,7 @@ test("isWholesale", () => {
 	}
 	for (const t of ["*.log", "./dist", "src/*", "~/p"]) expect([t, isWholesale(t, ROOT)]).toEqual([t, false]);
 	// `..` is wholesale only because /workspace is directly under /.
-	expect(isWholesale("..", "/Users/perry/proj")).toBe(false);
+	expect(isWholesale("..", "/srv/project")).toBe(false);
 });
 
 test("isAncestorOfRoot excludes unrelated out-of-tree paths", () => {

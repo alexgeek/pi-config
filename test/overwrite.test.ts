@@ -11,10 +11,10 @@ const blocked: [string, string][] = [
 	["shred -u $F", "nudge"],
 	["echo x > ~/.zshrc", "confirm"],
 	["cat x > /etc/passwd", "confirm"],
-	["tar cf - . > /Users/perry/backup.tar", "confirm"],
+	["tar cf - . > /srv/backup.tar", "confirm"],
 	["shred -u /etc/x", "confirm"],
 	["truncate -s 0 ../x", "confirm"],
-	["dd if=/dev/zero of=/Users/perry/f", "confirm"],
+	["dd if=/dev/zero of=/srv/f", "confirm"],
 ];
 
 for (const [cmd, tier] of blocked) {
