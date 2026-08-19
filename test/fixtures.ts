@@ -31,6 +31,17 @@ export const ALLOWED = [
 	"printf a > out.txt",
 	"python3 script.py",
 	"bash ./build.sh",
+	// previously false-positived: redirect read as an rm operand
+	"rm -f a.txt > /dev/null",
+	"rm -rf dist > /dev/null 2>&1",
+	// previously false-positived: a cd AFTER the rm was applied to it
+	"rm -rf ./build && cd /etc && ls",
+	"rm -rf node_modules && cd ~/other && npm i",
+	// previously DENIED (unconfirmable): a quoted semicolon faked a second command
+	"rm -rf 'a;rm -rf /'",
+	// previously DENIED (unconfirmable): heredoc body read as commands
+	"git commit -F - <<'EOF'\nfix\nrm -rf /\nEOF",
+	"cp x /tmp/y",
 ];
 
 export const ROOT = "/workspace";

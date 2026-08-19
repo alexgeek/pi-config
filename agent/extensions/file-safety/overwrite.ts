@@ -1,44 +1,53 @@
 /** Destruction by overwriting in place: shred, truncate, dd, and truncating redirection. */
-import { type Verdict, escapesRoot, hasExpansion, isFsRoot, segments, tokens, unquote } from "./shell.ts";
+import { type Verdict, TRUNCATING, commands, escapesRoot, isFsRoot, operand, operands } from "./shell.ts";
 
 const RAW_DEVICE = /^\/dev\/(sd|nvme|disk|hd|vd)/;
 const EXEMPT = /^\/dev\/(null|stdout|stderr|tty|urandom|random|zero)$|^\/(dev|tmp|var\/tmp|proc)\//;
-// A truncating `>`: not `>>`, not `2>&1`, not `&>`.
-const REDIRECT = /(?<![>&])>(?!>)\s*(["']?)([^\s;&|)"']+)\1/g;
 
 const verdictFor = (target: string, root: string, what: string): Verdict => {
+	// Raw devices are checked before the exemption: /dev/ is otherwise blanket-exempt.
+	if (RAW_DEVICE.test(target)) return { tier: "deny", reason: `${what} a raw device: ${target}` };
 	if (EXEMPT.test(target)) return null;
-	if (isFsRoot(target, root)) return { tier: "deny", reason: `${what} targets ${target}` };
+	if (isFsRoot(target, root)) return { tier: "deny", reason: `${what} ${target}` };
 	if (escapesRoot(target, root)) return { tier: "confirm", reason: `${what} outside the working tree: ${target}` };
 	return null;
 };
 
 export function unsafeOverwrite(command: string, root: string): Verdict {
-	for (const seg of segments(command)) {
-		if (seg.name === "shred" || seg.name === "truncate") {
-			if (hasExpansion(seg.args)) return { tier: "nudge", reason: `${seg.name} with shell expansion: ${seg.args.trim()}` };
-			for (const tok of tokens(seg.args)) {
-				const v = verdictFor(tok, root, seg.name);
+	for (const c of commands(command)) {
+		if (c.name === "shred" || c.name === "truncate") {
+			const ops = operands(c.words);
+			for (const t of ops) {
+				const v = t === null ? null : verdictFor(t, root, c.name);
+				if (v) return v;
+			}
+			if (ops.some((t) => t === null)) {
+				return { tier: "nudge", reason: `${c.name} with a target that cannot be resolved without running it` };
+			}
+		}
+		if (c.name === "dd") {
+			for (const w of c.words) {
+				const raw = operand(w);
+				if (raw === null) {
+					if (/^of=/.test(w.text)) return { tier: "nudge", reason: "dd of= cannot be resolved without running it" };
+					continue;
+				}
+				const m = raw.match(/^of=(.*)$/);
+				if (!m) continue;
+				const v = verdictFor(m[1], root, "dd writes to");
 				if (v) return v;
 			}
 		}
-		if (seg.name === "dd") {
-			const of = seg.args.match(/\bof=(\S+)/);
-			if (of) {
-				const target = unquote(of[1]);
-				if (RAW_DEVICE.test(target)) return { tier: "deny", reason: `dd writes to raw device ${target}` };
-				if (hasExpansion(target)) return { tier: "nudge", reason: `dd of= with shell expansion: ${target}` };
-				const v = verdictFor(target, root, "dd writes");
-				if (v) return v;
-			}
+		// Redirect targets come from the AST, so they are never mistaken for operands.
+		for (const r of c.redirects) {
+			if (!TRUNCATING.has(r.operator) || !r.target) continue;
+			const t = operand(r.target);
+			if (t === null) return { tier: "nudge", reason: "redirect target cannot be resolved without running it" };
+			const v = verdictFor(t, root, "redirect truncates");
+			if (v) return v;
 		}
-	}
-	for (const [, , target] of command.matchAll(REDIRECT)) {
-		if (hasExpansion(target)) return { tier: "nudge", reason: `redirect target with shell expansion: ${target}` };
-		const v = verdictFor(unquote(target), root, "redirect truncates");
-		if (v) return v;
 	}
 	// ponytail: `>>` append is not checked — appending is not truncation, and covering it
-	// would catch routine logging. Highest false-positive rule in the set.
+	// would catch routine logging.
 	return null;
 }

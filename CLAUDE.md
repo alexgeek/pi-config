@@ -35,15 +35,29 @@ is off; do not depend on that for safety, only for triage.
 `agent/extensions/` rather than growing one predicate, and keep each file's rules
 independently testable.
 
-## Interpreters (eval, bash -c, python -c) are handled by escalation, not pattern matching
+## Parse, do not pattern-match
 
-No regex over command text can inspect what an interpreter will do with an inline
-script. Do not try. Instead:
+Commands are parsed with `unbash`, never matched with regexes over shell text. A regex
+cannot see quoting, control flow, or the boundary between an operand and a redirect
+target — that is what made `if true; then rm -rf /; fi` and `rm -rf ''/` slip through
+while `rm -f a.txt > /dev/null` was wrongly blocked.
 
-1. Ask the model to re-express the command without the interpreter, then check the
-   rewritten form against the normal rules.
-2. If it genuinely needs the interpreter, warn the user and ask them to confirm
-   before running.
+Consequences that are now load-bearing:
+
+- **No wrapper allowlist.** Every word of a command is also a candidate command name, so
+  `sudo -u root rm`, `timeout 5 rm` and any future wrapper are reached without a list to
+  fall behind.
+- **Shell interpreters are recursed into, not nudged.** `scan()` parses the script inside
+  `bash -c '...'`, so the normal rules judge it and `bash -c 'rm -rf /'` denies. Recursion
+  lives in `scan`, not in one rule, so every rule inherits the reach.
+- **Heredoc bodies are text.** Walk `Redirect.body` (populated only for unquoted heredocs);
+  never parse `Redirect.content`. That is what stops a commit message containing
+  `rm -rf /` from being read as a command.
+
+Escalation still handles what parsing genuinely cannot reach: non-shell interpreters
+(`python -c`), shell scripts assembled at runtime (`bash -c "$SCRIPT"`), and any operand
+containing an expansion. All of those surface as `operand()` returning null, which is the
+single place the nudge tier is decided.
 
 ## Testing
 

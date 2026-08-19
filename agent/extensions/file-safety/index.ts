@@ -12,7 +12,7 @@ import { inlineInterpreter } from "./interpreter.ts";
 import { unsafeMv } from "./mv.ts";
 import { unsafeOverwrite } from "./overwrite.ts";
 import { unsafeRm } from "./rm.ts";
-import { type Verdict, best, decide, readMode } from "./shell.ts";
+import { type Verdict, best, decide, readMode, unparseable } from "./shell.ts";
 
 const RULES = [unsafeRm, unsafeFind, unsafeOverwrite, unsafeMv];
 
@@ -36,6 +36,7 @@ export default function (pi: ExtensionAPI) {
 		const verdict: Verdict = best([
 			...RULES.map((rule) => rule(cmd, ctx.cwd)),
 			interp ? { tier: "nudge", reason: `inline ${interp} script cannot be inspected` } : null,
+			unparseable(cmd) ? { tier: "nudge", reason: "command could not be parsed" } : null,
 		]);
 		if (!verdict) return;
 
