@@ -1,0 +1,10 @@
+{
+  "name": "pi-guards",
+  "private": true,
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "0.84.2"
+  },
+  "scripts": {
+    "postinstall": "bun install --cwd agent/extensions/file-safety"
+  }
+}
